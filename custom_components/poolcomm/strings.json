@@ -1,0 +1,66 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "PoolComm Login",
+        "description": "Enter your PoolComm credentials",
+        "data": {
+          "username": "Username",
+          "password": "Password"
+        }
+      },
+      "select_unit": {
+        "title": "Select Pool Unit",
+        "description": "Multiple pool units found. Select which one to add.",
+        "data": {
+          "unit_id": "Pool Unit"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Invalid username or password",
+      "cannot_connect": "Failed to connect to PoolComm",
+      "no_units": "No pool units found on this account",
+      "unknown": "Unexpected error"
+    },
+    "abort": {
+      "already_configured": "This pool unit is already configured"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "ph": {
+        "name": "pH"
+      },
+      "orp": {
+        "name": "ORP"
+      }
+    },
+    "binary_sensor": {
+      "ph_tank_low": {
+        "name": "pH Tank Low"
+      },
+      "orp_tank_low": {
+        "name": "ORP Tank Low"
+      },
+      "ph_overfeed": {
+        "name": "pH Overfeed"
+      },
+      "orp_overfeed": {
+        "name": "ORP Overfeed"
+      },
+      "no_flow": {
+        "name": "No Flow"
+      },
+      "service_request": {
+        "name": "Service Request"
+      },
+      "warning": {
+        "name": "Warning"
+      },
+      "any_issue": {
+        "name": "Any Issue"
+      }
+    }
+  }
+}
