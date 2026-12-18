@@ -7,9 +7,11 @@ import logging
 from typing import Any
 
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from poolcomm import (
+    AuthenticationError,
     PoolCommClient,
     PoolCommError,
     PoolReading,
@@ -68,6 +70,10 @@ class PoolCommDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 ATTR_READING: reading,
                 ATTR_UNIT: self._unit,
             }
+
+        except AuthenticationError as err:
+            # PoolComm rejected the stored credentials: ask the user to sign in again.
+            raise ConfigEntryAuthFailed(str(err)) from err
 
         except SessionExpiredError:
             # Session expired and retry failed; will re-auth on next poll

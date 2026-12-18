@@ -15,6 +15,13 @@
         "data": {
           "unit_id": "Pool Unit"
         }
+      },
+      "reauth_confirm": {
+        "title": "Re-authenticate PoolComm",
+        "description": "PoolComm rejected the password for {username}. Enter the current password.",
+        "data": {
+          "password": "Password"
+        }
       }
     },
     "error": {
@@ -24,7 +31,8 @@
       "unknown": "Unexpected error"
     },
     "abort": {
-      "already_configured": "This pool unit is already configured"
+      "already_configured": "This pool unit is already configured",
+      "reauth_successful": "Re-authentication was successful"
     }
   },
   "entity": {

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 import logging
 from typing import Any
 
@@ -22,6 +23,22 @@ STEP_USER_DATA_SCHEMA = vol.Schema(
         vol.Required(CONF_PASSWORD): str,
     }
 )
+
+STEP_REAUTH_DATA_SCHEMA = vol.Schema({vol.Required(CONF_PASSWORD): str})
+
+
+async def _validate(username: str, password: str) -> tuple[list, dict[str, str]]:
+    """Sign in to PoolComm; return the account's units and any form errors."""
+    try:
+        async with PoolCommClient(username, password) as client:
+            return await client.get_units(), {}
+    except AuthenticationError:
+        return [], {"base": "invalid_auth"}
+    except PoolCommError:
+        return [], {"base": "cannot_connect"}
+    except Exception:  # noqa: BLE001
+        _LOGGER.exception("Unexpected exception")
+        return [], {"base": "unknown"}
 
 
 class PoolCommConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -45,10 +62,8 @@ class PoolCommConfigFlow(ConfigFlow, domain=DOMAIN):
             self._username = user_input[CONF_USERNAME]
             self._password = user_input[CONF_PASSWORD]
 
-            try:
-                async with PoolCommClient(self._username, self._password) as client:
-                    units = await client.get_units()
-
+            units, errors = await _validate(self._username, self._password)
+            if not errors:
                 if not units:
                     errors["base"] = "no_units"
                 elif len(units) == 1:
@@ -58,14 +73,6 @@ class PoolCommConfigFlow(ConfigFlow, domain=DOMAIN):
                     # Multiple units, let user choose
                     self._units = [(u.unit_id, u.name) for u in units]
                     return await self.async_step_select_unit()
-
-            except AuthenticationError:
-                errors["base"] = "invalid_auth"
-            except PoolCommError:
-                errors["base"] = "cannot_connect"
-            except Exception:  # noqa: BLE001
-                _LOGGER.exception("Unexpected exception")
-                errors["base"] = "unknown"
 
         return self.async_show_form(
             step_id="user",
@@ -105,4 +112,33 @@ class PoolCommConfigFlow(ConfigFlow, domain=DOMAIN):
                 CONF_PASSWORD: self._password,
                 CONF_UNIT_ID: unit_id,
             },
+        )
+
+    async def async_step_reauth(
+        self, entry_data: Mapping[str, Any]
+    ) -> ConfigFlowResult:
+        """Start re-authentication after PoolComm rejected the stored password."""
+        return await self.async_step_reauth_confirm()
+
+    async def async_step_reauth_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Ask for the account's new password."""
+        entry = self._get_reauth_entry()
+        errors: dict[str, str] = {}
+
+        if user_input is not None:
+            _, errors = await _validate(
+                entry.data[CONF_USERNAME], user_input[CONF_PASSWORD]
+            )
+            if not errors:
+                return self.async_update_reload_and_abort(
+                    entry, data_updates={CONF_PASSWORD: user_input[CONF_PASSWORD]}
+                )
+
+        return self.async_show_form(
+            step_id="reauth_confirm",
+            data_schema=STEP_REAUTH_DATA_SCHEMA,
+            description_placeholders={"username": entry.data[CONF_USERNAME]},
+            errors=errors,
         )
